@@ -56,5 +56,26 @@ target/
 .project
 .settings/
 
+# Flatpak build outputs
+.flatpak-builder/
+flatpak-build/
+repo/
+
+# Distribution artifacts
+*.whl
+*.tar.gz
+*.zip
+*.deb
+*.rpm
+*.pkg.tar.*
+*.pkg
+*.dmg
+*.msi
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
 # This repository intentionally tracks JARs and native USB libraries under lib/
 # so avoid broad patterns such as *.jar, *.so, *.dll, or *.dylib here.

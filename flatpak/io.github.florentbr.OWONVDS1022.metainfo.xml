@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.florentbr.OWONVDS1022</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <name>OWON VDS1022</name>
+  <summary>Oscilloscope application for the OWON VDS1022</summary>
+  <description>
+    <p>
+      Desktop oscilloscope application for the OWON VDS1022 and compatible devices,
+      packaged from the existing Java release and bundled USB support libraries.
+    </p>
+    <p>
+      The Flatpak sandbox removes default host filesystem and network access, but raw
+      USB support still relies on host kernel drivers and does not isolate the system
+      from a malicious USB device.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.florentbr.OWONVDS1022.desktop</launchable>
+  <provides>
+    <binary>owon-vds-tiny</binary>
+  </provides>
+  <url type="homepage">https://github.com/florentbr/OWON-VDS1022</url>
+  <developer id="io.github.florentbr">
+    <name>florentbr</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+</component>

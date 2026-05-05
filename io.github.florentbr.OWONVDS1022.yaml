@@ -1,0 +1,74 @@
+app-id: io.github.florentbr.OWONVDS1022
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.openjdk11
+appstream-compose: false
+
+command: owon-vds-tiny
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # Flatpak 1.12.7 only supports coarse device grants here.
+  # Use the host udev rule in flatpak/70-owon-vds-tiny.rules to narrow actual device access to 5345:1234.
+  - --device=all
+  - --persist=.owon-vds-tiny
+  - --env=JAVA_HOME=/app/jre
+  - --env=PATH=/app/jre/bin:/app/bin:/usr/bin
+  - --env=JAVA=/app/jre/bin/java
+
+modules:
+  - name: openjdk
+    buildsystem: simple
+    build-commands:
+      - /usr/lib/sdk/openjdk11/install.sh
+
+  - name: libusb
+    buildsystem: autotools
+    config-opts:
+      - --disable-static
+    sources:
+      - type: archive
+        url: https://github.com/libusb/libusb/releases/download/v1.0.29/libusb-1.0.29.tar.bz2
+        sha256: 5977fc950f8d1395ccea9bd48c06b3f808fd3c2c961b44b0c2e6e29fc3a70a85
+
+  - name: owon-vds1022
+    buildsystem: simple
+    build-commands:
+      - |
+        case "$FLATPAK_ARCH" in
+          x86_64) repo_arch=amd64 ;;
+          aarch64) repo_arch=arm64 ;;
+          arm) repo_arch=armhf ;;
+          i386) repo_arch=i386 ;;
+          *)
+            echo "Unsupported Flatpak architecture: $FLATPAK_ARCH" >&2
+            exit 1
+            ;;
+        esac
+
+        install -d /app/bin /app/owon/lib /app/share/applications /app/share/metainfo
+        install -Dm755 flatpak/owon-vds-tiny.sh /app/bin/owon-vds-tiny
+        install -Dm644 flatpak/io.github.florentbr.OWONVDS1022.desktop \
+          /app/share/applications/io.github.florentbr.OWONVDS1022.desktop
+        install -Dm644 flatpak/io.github.florentbr.OWONVDS1022.metainfo.xml \
+          /app/share/metainfo/io.github.florentbr.OWONVDS1022.metainfo.xml
+        install -Dm644 version.txt /app/owon/version.txt
+
+        cp -a doc /app/owon/
+        cp -a fwr /app/owon/
+
+        install -m644 lib/*.jar /app/owon/lib/
+        install -Dm755 "lib/linux/$repo_arch/libusbJava.so" /app/owon/lib/libusbJava.so
+        install -Dm755 "lib/linux/$repo_arch/libusb-0.1.so.4" /app/owon/lib/libusb-0.1.so.4
+
+        for px in 32 48 64 96 128 256; do
+          install -Dm644 "ico/icon-${px}.png" \
+            "/app/share/icons/hicolor/${px}x${px}/apps/io.github.florentbr.OWONVDS1022.png"
+        done
+    sources:
+      - type: dir
+        path: .

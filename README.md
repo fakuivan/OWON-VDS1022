@@ -63,6 +63,62 @@ User settings are stored in `$HOME/.owon-vds-tiny` once the application is launc
 To debug, run `owon-vds-tiny` from a console.  
 To fully uninstall, open your application manager and select "owon-vds-tiny" or "OWON VDS1022"  
 
+#### Flatpak (local/private build)
+
+This repository now includes a first Flatpak manifest at `io.github.florentbr.OWONVDS1022.yaml` .
+It packages the existing Java desktop application and its bundled Linux USB libraries into a sandbox.
+For local/private builds, the manifest disables Flatpak Builder's automatic AppStream compose step so the build does not depend on the host `appstream-compose` binary.
+
+Install the build prerequisites and runtime first:
+```shell
+./flatpak/host-flatpak-env.sh flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+./flatpak/host-flatpak-env.sh flatpak install --user flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 org.freedesktop.Sdk.Extension.openjdk11//24.08
+
+sudo apt install flatpak-builder     # Debian/Ubuntu example
+```
+
+Build and install the Flatpak locally:
+```shell
+./flatpak/host-flatpak-env.sh flatpak-builder --user --install --force-clean flatpak-build io.github.florentbr.OWONVDS1022.yaml
+
+./flatpak/host-flatpak-env.sh flatpak run io.github.florentbr.OWONVDS1022
+```
+
+If you are running these commands from the VS Code snap, keep the `flatpak/host-flatpak-env.sh` wrapper.
+Without it, Flatpak `--user` operations can land in the snap-private XDG directories instead of your normal home directory.
+
+Inside the sandbox the application still uses `$HOME/.owon-vds-tiny` .
+Flatpak persists that directory on the host at `$HOME/.var/app/io.github.florentbr.OWONVDS1022/.owon-vds-tiny` .
+
+The manifest disables host network access and does not grant broad filesystem access.
+If you keep Flatpak 1.12.7 as the minimum supported version, the manifest cannot restrict raw USB access to just `5345:1234`.
+That Flatpak release only supports coarse `--device=` grants, so the current manifest uses `--device=all`.
+The tighter USB model arrived later with Flatpak 1.15.11+ via `--device=usb` and the USB portal, which is the first version family that can evolve toward vendor/product-scoped USB access.
+
+To make the oscilloscope accessible as an unprivileged user, install the host udev rule from `flatpak/70-owon-vds-tiny.rules`:
+```shell
+sudo install -Dm755 flatpak/owon-vds-tiny-unbind.sh /usr/local/libexec/owon-vds-tiny-unbind.sh
+sudo install -Dm644 flatpak/70-owon-vds-tiny.rules /etc/udev/rules.d/70-owon-vds-tiny.rules
+sudo udevadm control --reload-rules
+sudo udevadm trigger
+```
+
+That host rule is also the practical way to narrow USB access on Flatpak 1.12.7.
+The sandbox still sees USB device nodes because of `--device=all`, but without the rule the scope node is typically owned by `root:root` and cannot be opened by the user.
+With the rule in place, the intended `5345:1234` device becomes accessible while unrelated USB devices remain unavailable unless host policy also grants them access.
+The Flatpak-specific rule uses `TAG+="uaccess"` and `MODE="0660"` so access is granted to the active local desktop user rather than to every user on the machine.
+On current Ubuntu kernels the same device is also auto-bound by `usb_serial_simple`, which makes libusb fail with `Resource busy`; the companion `flatpak/owon-vds-tiny-unbind.sh` helper is installed above so the udev rule can detach that driver on plug-in.
+If the oscilloscope is already connected, either unplug and reconnect it after installing the rule, or run `sudo /usr/local/libexec/owon-vds-tiny-unbind.sh` once before retesting.
+
+If your distro does not apply `uaccess` ACLs to raw USB device nodes, use a distro-specific group rule instead, or as a last resort revert that one rule line to the original upstream `MODE="0666"` behavior.
+
+If you need extra access for a specific workflow, add it explicitly with Flatpak overrides instead of broadening the manifest.
+For example, enable the SCPI server with `flatpak override --user --share=network io.github.florentbr.OWONVDS1022` or allow exports to the default download folder with `flatpak override --user --filesystem=xdg-download:create io.github.florentbr.OWONVDS1022` .
+
+This improves containment of the Java app and bundled native libraries, but it does **not** isolate the host kernel from a malicious oscilloscope firmware.
+If the threat model is hostile hardware, prefer a VM with USB passthrough or a dedicated sacrificial machine.
+
 #### macOS (64 bits Intel and ARM Apple silicon)
 
 Open a terminal window in this folder (without Rosetta) and execute `sudo bash install-mac.sh` .  

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=OWON VDS1022
+GenericName=Oscilloscope
+Comment=Application for the OWON VDS1022 oscilloscope
+Icon=io.github.florentbr.OWONVDS1022
+Terminal=false
+Type=Application
+Exec=owon-vds-tiny
+Categories=Utility;Electronics;Engineering;
+StartupWMClass=com-owon-vds-tiny-Main
